@@ -12,6 +12,10 @@ class AppRepository(private val dao: AppDao) {
 
     fun observeOpenMistakes() = dao.observeOpenMistakes()
 
+    suspend fun openMistakesOnce() = dao.openMistakesOnce()
+
+    suspend fun attemptedExerciseIds(): Set<String> = dao.attemptedExerciseIds().toSet()
+
     suspend fun ensureProgress() {
         if (dao.progressOnce() == null) {
             dao.upsertProgress(ProgressEntity())
@@ -70,5 +74,9 @@ class AppRepository(private val dao: AppDao) {
 
     suspend fun markMistakeMastered(id: Long) {
         dao.markMistakeMastered(id)
+    }
+
+    suspend fun markMistakeMasteredByExerciseId(exerciseId: String) {
+        dao.markMistakeMasteredByExerciseId(exerciseId)
     }
 }

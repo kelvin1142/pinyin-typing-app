@@ -36,6 +36,12 @@ interface AppDao {
     @Query("SELECT * FROM mistakes WHERE mastered = 0 ORDER BY id DESC")
     fun observeOpenMistakes(): Flow<List<MistakeEntity>>
 
+    @Query("SELECT * FROM mistakes WHERE mastered = 0")
+    suspend fun openMistakesOnce(): List<MistakeEntity>
+
+    @Query("SELECT DISTINCT exerciseId FROM attempts")
+    suspend fun attemptedExerciseIds(): List<String>
+
     @Query("SELECT * FROM mistakes WHERE exerciseId = :exerciseId AND mastered = 0 LIMIT 1")
     suspend fun findOpenMistake(exerciseId: String): MistakeEntity?
 
@@ -44,6 +50,9 @@ interface AppDao {
 
     @Query("UPDATE mistakes SET mastered = 1 WHERE id = :id")
     suspend fun markMistakeMastered(id: Long)
+
+    @Query("UPDATE mistakes SET mastered = 1 WHERE exerciseId = :exerciseId AND mastered = 0")
+    suspend fun markMistakeMasteredByExerciseId(exerciseId: String)
 
     @Query("DELETE FROM progress")
     suspend fun clearProgress()

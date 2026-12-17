@@ -81,18 +81,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<FlowState> = _ui.asStateFlow()
 
     init {
-        viewModelScope.launch { repository.ensureProgress() }
         resetFlow()
     }
 
-    /** 題流初始化：全部題目洗牌入隊。 */
+    /**
+     * 題流初始化（v0.3.0）：
+     * 1. 錯題重溫行先（DB 未掌握錯題）
+     * 2. 未做過題目優先（attempts 未出現過）
+     * 3. 已做過題目排最後
+     * 同答案唔會連續出現。
+     */
     fun resetFlow() {
-        queue = SeedData.allExercises().shuffled().toMutableList()
-        _ui.value = FlowState(
-            slowAudio = settings.slowAudio,
-            traditional = settings.traditional
-        )
-        nextQuestion()
+        viewModelScope.launch {
+            repository.ensureProgress()
+            val all = SeedData.allExercises()
+            val openMistakes = repository.openMistakesOnce()
+            val attempted = repository.attemptedExerciseIds()
+            val wrongIds = openMistakes.map { it.exerciseId }.toSet()
+            val byId = all.associateBy { it.id }
+
+            val wrongQueue = openMistakes.mapNotNull { byId[it.exerciseId] }.shuffled()
+            val unseen = all.filter { it.id !in attempted && it.id !in wrongIds }.shuffled()
+            val seen = all.filter { it.id in attempted && it.id !in wrongIds }.shuffled()
+
+            queue = (wrongQueue + unseen + seen).toMutableList()
+            _ui.value = FlowState(
+                slowAudio = settings.slowAudio,
+                traditional = settings.traditional
+            )
+            nextQuestion()
+        }
     }
 
     fun nextQuestion() {
@@ -150,7 +168,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 isCorrect = correct,
                 feedback = if (correct) "正確。${q.answer}" else "仍未答啱。正確答案：${q.answer}。"
             )
-            if (correct) playStandardAudio()
+            if (correct) {
+                viewModelScope.launch { repository.markMistakeMasteredByExerciseId(q.id) }
+                playStandardAudio()
+            }
             return
         }
         judge(value, correct)
@@ -206,6 +227,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 userInput = userInput,
                 isCorrect = correct
             )
+            // 錯題答啱就自動喺錯題本清走
+            if (correct) repository.markMistakeMasteredByExerciseId(q.id)
         }
 
         val feedback = if (correct) {

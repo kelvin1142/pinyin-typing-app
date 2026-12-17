@@ -237,7 +237,7 @@ object SeedData {
      * 去重（同一 id 只留一題），避免題流裡反覆出現完全相同的題。
      */
     fun allExercises(): List<Exercise> =
-        lessons().flatMap { it.exercises }
+        (lessons().flatMap { it.exercises } + ExtraBank.exercises())
             // 去重：同一「題型 + 答案」只保留一題（例如 Day1 同 Day7 都練「學習」聽音，只留一次）
             // 同一詞嘅不同題型（聽／打／選／讀）會保留，因為練嘅能力唔同
             .distinctBy { "${it.type}_${it.answer.trim().lowercase()}" }
