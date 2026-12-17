@@ -81,6 +81,10 @@ fun FlowScreen(
 ) {
     val state by vm.ui.collectAsState()
     val shake = remember { Animatable(0f) }
+    val scrollState = rememberScrollState()
+
+    // 每次換題自動滾返頂，避免上一題鍵盤造成嘅 scroll 令題號被推走
+    LaunchedEffect(state.qNo) { scrollState.scrollTo(0) }
 
     // 升級：啟動時自動檢查一次
     val updateResult by vm.updateResult.collectAsState()
@@ -153,9 +157,9 @@ fun FlowScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(pad)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // 題號 + 連擊
             Row(
@@ -168,16 +172,16 @@ fun FlowScreen(
                         String.format("%03d", state.qNo),
                         fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Black,
-                        fontSize = 64.sp,
-                        lineHeight = 68.sp,
-                        letterSpacing = (-3).sp,
+                        fontSize = 44.sp,
+                        lineHeight = 48.sp,
+                        letterSpacing = (-2).sp,
                         color = TextPrimary
                     )
                     Text("QUESTION", fontFamily = MONO, fontSize = 10.sp, color = Faint)
                 }
                 Box(
                     modifier = Modifier
-                        .offset(y = 20.dp)
+                        .offset(y = 12.dp)
                         .rotate(-3f)
                         .background(
                             if (state.streak > 0) Accent else Surface3,
@@ -226,7 +230,7 @@ fun FlowScreen(
                                 if (state.answered && !state.isCorrect) Danger else BorderStrong
                             )
                             .background(Surface)
-                            .padding(20.dp)
+                            .padding(14.dp)
                     ) {
                         // 題型角標
                         Text(
@@ -368,7 +372,7 @@ private fun TypeBody(
 ) {
     Text(
         q.audioText.ifBlank { q.answer },
-        fontSize = 56.sp,
+        fontSize = 40.sp,
         fontWeight = FontWeight.Black,
         color = TextPrimary,
         modifier = Modifier.fillMaxWidth(),
@@ -378,7 +382,7 @@ private fun TypeBody(
         Spacer(Modifier.height(4.dp))
         Text(it, fontSize = 12.sp, color = Muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(10.dp))
     // 已輸入拼音格子
     val slots = maxOf(q.answer.length, state.typed.length)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -386,26 +390,26 @@ private fun TypeBody(
             val ch = state.typed.getOrNull(i)?.toString() ?: ""
             Box(
                 Modifier
-                    .width(40.dp)
-                    .height(52.dp)
+                    .width(34.dp)
+                    .height(42.dp)
                     .border(
                         width = if (i == state.typed.length) 2.dp else 1.dp,
                         color = if (i == state.typed.length) Accent else Muted.copy(alpha = 0.4f)
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(ch, fontFamily = MONO, fontSize = 26.sp, color = Accent)
+                Text(ch, fontFamily = MONO, fontSize = 22.sp, color = Accent)
             }
             Spacer(Modifier.width(8.dp))
         }
     }
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(10.dp))
     val rows = listOf(
         listOf("q","w","e","r","t","y","u","i","o","p"),
         listOf("a","s","d","f","g","h","j","k","l"),
         listOf("z","x","c","v","b","n","m")
     )
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         rows.forEach { row ->
             // 間距縮到 4dp，令每粒鍵盡量闊，字母唔會被擠走
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -415,14 +419,14 @@ private fun TypeBody(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(
                 onClick = { vm.onKey("del") },
-                modifier = Modifier.weight(1.5f).height(48.dp),
+                modifier = Modifier.weight(1.5f).height(44.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Surface2, contentColor = TextPrimary),
                 shape = RoundedCornerShape(2.dp)
             ) { Text("刪除") }
             Button(
                 onClick = { vm.onKey("go") },
-                modifier = Modifier.weight(2.3f).height(48.dp),
+                modifier = Modifier.weight(2.3f).height(44.dp),
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AccentInk),
                 shape = RoundedCornerShape(2.dp)
@@ -436,7 +440,7 @@ private fun KeyBox(label: String, modifier: Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier
-            .height(52.dp)
+            .height(44.dp)
             .border(1.dp, BorderStrong.copy(alpha = 0.35f), RoundedCornerShape(2.dp)),
         // 關鍵：Button 預設左右 contentPadding 各 24dp，闊度得 ~22dp 的鍵帽會變 0，字母被 clip 走
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
@@ -451,7 +455,7 @@ private fun KeyBox(label: String, modifier: Modifier, onClick: () -> Unit) {
         Text(
             text = label,
             color = TextPrimary,
-            fontSize = 16.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false
