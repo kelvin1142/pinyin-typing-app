@@ -77,7 +77,7 @@ fun HomeScreen(
                     Text(t("已完成课程：${progress?.completedLessons ?: 0} 课", "已完成課程：${progress?.completedLessons ?: 0} 課"))
                     Text(t("正确率：${accuracyText(progress)}", "正確率：${accuracyText(progress)}"))
                     LinearProgressIndicator(
-                        progress = ((progress?.currentDay ?: 1) / 7f).coerceIn(0f, 1f),
+                        progress = { ((progress?.currentDay ?: 1) / 7f).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

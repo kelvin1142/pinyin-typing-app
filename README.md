@@ -45,6 +45,17 @@ pinyin-typing-app/
 └── README.md
 ```
 
+## 已构建 APK
+
+Debug APK 已成功构建，位置：
+
+- 项目内：`app/build/outputs/apk/debug/app-debug.apk`
+- 工作区副本：`../pinyin-typing-debug.apk`
+
+可直接把 APK 传到 Android 手机安装。首次安装需在系统设置中允许“安装未知来源应用”。
+
+APK 为 Debug 版本，使用系统 TTS 作为普通话音频降级方案；正式发布版建议替换为人声标准音频并生成正式签名包。
+
 ## 运行方式
 
 ### 1. 用 Android Studio 打开
@@ -56,7 +67,7 @@ pinyin-typing-app/
 5. 连接 Android 8.0+ 真机或启动模拟器。
 6. 点击运行 `app`。
 
-> 当前目录没有包含 `gradle-wrapper.jar`。如果 Android Studio 没有自动补全 wrapper，可在项目根目录执行 `gradle wrapper --gradle-version 8.7`，或让 Android Studio 自动生成。
+> 项目已包含 `gradle-wrapper.jar`、`gradlew` 与 `gradlew.bat`，无需手动生成 wrapper。
 
 ### 2. 命令行
 
@@ -103,6 +114,6 @@ cd pinyin-typing-app
 5. 用 Lottie 接入轻量角色反馈动画。
 6. 增加讯飞输入法版本测试矩阵与专项自动化用例。
 
-## 重要说明
+## 构建说明
 
-当前环境没有可用 Java Runtime 与 Gradle，因此未执行编译。工程文件按 Android Studio 标准结构生成，导入后需依次完成 SDK、JDK、Gradle wrapper 的本地配置。
+已使用本地下载的 JDK 17、Gradle 8.7、Android SDK 35 成功执行 `:app:assembleDebug`，构建无 Kotlin 警告。
