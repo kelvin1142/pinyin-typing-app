@@ -21,13 +21,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
+      # 直接用 runner 預裝 sdkmanager 補 platform 35（唔用 setup-android action）
+      - name: Ensure Android SDK platform 35
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" || true
 
       # token 唔嵌入 APK：App 設定頁由用戶輸入，只存本機
 
