@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -120,6 +121,8 @@ fun FlowScreen(
     }
 
     Scaffold(
+        // 系統鍵盤彈出時，整個內容縮上去，唔會被鍵盤遮住
+        modifier = Modifier.imePadding(),
         containerColor = Bg,
         topBar = {
             TopAppBar(
@@ -471,7 +474,12 @@ private fun RealImeBody(
     OutlinedTextField(
         value = state.realImeInput,
         onValueChange = vm::onRealImeChange,
-        label = { Text("切換訊飛拼音後輸入") },
+        label = {
+            Text(
+                if (q.pinyinHint.isNotBlank()) "打拼音 ${q.pinyinHint} 或選字（${q.answer}）"
+                else "輸入答案"
+            )
+        },
         enabled = !state.answered,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -542,7 +550,7 @@ private fun CorrectionPanel(
             if (py.isNotBlank()) {
                 Text("下次打：$py → ${q.answer}", color = TextPrimary, fontSize = 15.sp)
                 if (q.type == ExerciseType.REAL_IME) {
-                    Text("用拼音輸入法打 $py，然後揀「${q.answer}」", color = Muted, fontSize = 13.sp)
+                    Text("打 $py 就等於「${q.answer}」（或直接選字）", color = Muted, fontSize = 13.sp)
                 }
             }
             if (onRetry != null) {

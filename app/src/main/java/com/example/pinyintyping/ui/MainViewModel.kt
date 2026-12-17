@@ -181,7 +181,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val q = _ui.value.current ?: return
         val value = _ui.value.realImeInput.trim()
         if (value.isEmpty()) return
-        judge(value, value == q.answer.trim())
+        // 接受「打拼音」或「選字」兩種玩法：
+        // mama 或 妈妈 都當啱，符合「打拼音 → 系統判斷 → 錯就更正」
+        val normalized = value.lowercase().replace(" ", "")
+        val pinyin = q.pinyinHint.trim().lowercase()
+        val correct = value == q.answer.trim() || (pinyin.isNotBlank() && normalized == pinyin)
+        judge(value, correct)
     }
 
     private fun judge(userInput: String, correct: Boolean) {
@@ -210,7 +215,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             queue.add(q)
             when (q.type) {
                 ExerciseType.PINYIN_INPUT -> "拼錯咗。正確拼音：${q.answer}。已重新排入題流。"
-                ExerciseType.REAL_IME -> "打錯咗。正確答案：${q.answer}；下次打 ${q.pinyinHint.ifBlank { q.answer }} 再揀字。"
+                ExerciseType.REAL_IME -> "打錯咗。正確答案：${q.answer}；下次打 ${q.pinyinHint.ifBlank { q.answer }} 就得。"
                 else -> "答錯咗。正確答案：${q.answer}。已重新排入題流。"
             }
         }

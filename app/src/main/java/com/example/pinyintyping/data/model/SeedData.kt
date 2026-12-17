@@ -35,7 +35,7 @@ object SeedData {
                 Exercise(
                     id = "d1-ime-xuexi",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：学习",
+                    prompt = "打拼音或選字：学习",
                     audioText = "学习",
                     answer = "学习",
                     meaning = "学习",
@@ -75,7 +75,7 @@ object SeedData {
                 Exercise(
                     id = "d2-ime-mama",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：妈妈",
+                    prompt = "打拼音或選字：妈妈",
                     answer = "妈妈",
                     audioText = "妈妈",
                     pinyinHint = "mama"
@@ -114,7 +114,7 @@ object SeedData {
                 Exercise(
                     id = "d3-ime-zhishi",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：知识",
+                    prompt = "打拼音或選字：知识",
                     answer = "知识",
                     audioText = "知识",
                     pinyinHint = "zhishi"
@@ -145,7 +145,7 @@ object SeedData {
                 Exercise(
                     id = "d4-ime-xuesheng",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：学生",
+                    prompt = "打拼音或選字：学生",
                     answer = "学生",
                     audioText = "学生",
                     pinyinHint = "xuesheng"
@@ -168,7 +168,7 @@ object SeedData {
                 Exercise(
                     id = "d5-ime-baba",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：爸爸",
+                    prompt = "打拼音或選字：爸爸",
                     answer = "爸爸",
                     audioText = "爸爸",
                     pinyinHint = "baba"
@@ -190,7 +190,7 @@ object SeedData {
                 Exercise(
                     id = "d6-ime-shurufa",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：输入法",
+                    prompt = "打拼音或選字：输入法",
                     answer = "输入法",
                     audioText = "输入法",
                     pinyinHint = "shurufa"
@@ -220,7 +220,7 @@ object SeedData {
                 Exercise(
                     id = "d7-ime-xuexi",
                     type = ExerciseType.REAL_IME,
-                    prompt = "切换到讯飞拼音，输入：学习",
+                    prompt = "打拼音或選字：学习",
                     answer = "学习",
                     audioText = "学习",
                     pinyinHint = "xuexi"
