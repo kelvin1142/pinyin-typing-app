@@ -91,7 +91,7 @@ jobs:
             {
               "versionCode": ${{ env.ANDROID_VERSION_CODE }},
               "versionName": "${{ github.ref_name }}",
-              "changelog": "v0.2.2：固定簽名可覆蓋升級；鍵盤字母修復；題流模式 + Brutalist 視覺",
+              "changelog": "${{ github.ref_name }}：修正音頻播放；所有題目內置普通話音頻；固定簽名可覆蓋升級；題流模式 + Brutalist 視覺",
               "apkAssetName": "${{ env.APK_NAME }}"
             }
             ```
