@@ -94,16 +94,18 @@ GitHub Actions 自動：build APK → 建立公開 Release（body 內嵌 version
 > versionCode 由 tag 語意化計算（v0.2.2 → 202），確保單調遞增且與 versionName 對應。
 
 ### 現況
-- 已有公開 Release：`v0.2.3`（含 APK asset，固定簽名）
+- 已有公開 Release：`v0.2.4`（含 APK asset，固定簽名）
 - APK 內無任何 token
 - 仓库 = 公開，APK 公開可下載
 
-### 音頻（v0.2.3 起）
+### 音頻（v0.2.4 起）
 原本只用系統 TTS，部分 Android 機冇中文語音包就會冇聲。現在所有題目音頻已打包入 APK：
-- `res/raw/<exercise_id>.m4a`（21 條，普通話，約 212KB）
-- 用 `MediaPlayer` 本地播放，離線可用，唔使等 TTS 初始化
+- `res/raw/<exercise_id>.wav`（21 條，普通話，16kHz 16-bit PCM，約 432KB）
+- `noCompress` 確保 raw 不被 aapt 壓縮
+- `MediaPlayer` 先試 `openRawResourceFd`，失敗就複製到 cacheDir 用路徑播
+- 明確 `AudioAttributes(USAGE_MEDIA, CONTENT_TYPE_SPEECH)` + AudioFocus
 - 慢速用 `playbackParams` 0.78x
-- TTS 只係資源缺失時嘅後備
+- TTS 只係最後後備；`Log.w("AudioPlayer", ...)` 可查失敗原因
 
 ## 已构建 APK
 

@@ -191,7 +191,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val q = _ui.value.current ?: return
         val text = q.audioText.ifBlank { q.answer }
         // 優先播 res/raw 內置音頻，TTS 只作後備
-        audioPlayer.play(q.id, text, settings.slowAudio)
+        val ok = audioPlayer.play(q.id, text, settings.slowAudio)
+        if (!ok) {
+            _ui.value = _ui.value.copy(feedback = "音頻播放失敗：請確認媒體音量，或再試一次")
+        }
     }
 
     fun toggleSlowAudio() {

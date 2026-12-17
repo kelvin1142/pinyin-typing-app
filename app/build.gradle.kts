@@ -79,6 +79,12 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // 音頻唔可以被 AAPT 壓縮，否則 MediaPlayer.create(resId) 開唔到 raw fd
+        noCompress.add("m4a")
+        noCompress.add("wav")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
