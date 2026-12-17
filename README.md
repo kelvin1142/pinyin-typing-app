@@ -74,6 +74,15 @@ App 啟動 → 自動檢查 → 有新版彈窗（版本 + 更新內容 + 進度
 
 > Android 保安限制：App 唔可以背景靜默安裝（除非系統簽名/Root），最後一步必需用戶撳確認。
 
+### 固定簽名（v0.2.2 起）
+v0.2.0 係本機 debug key 簽名、v0.2.1 係 Actions 隨機 debug key 簽名 → 兩者不同，會出「安裝失敗 (-7) 簽名不同」。
+v0.2.2 起本地同 CI 都用**同一條固定 keystore** (`signing/pinyin-release.keystore`，已在 `.gitignore`)：
+- 本地：`local.properties` 存 `key.store` / `key.store.password` / `key.alias` / `key.password`
+- CI：GitHub Secrets `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`
+- 已驗證本地 APK 與 CI Release APK 證書 SHA-256 一致：`b9b7260bcfec292b385dc8554c56c040ce8c98cd689922ddcd05ffe84816dd89`
+
+> 已裝舊版（0.2.0 / 0.2.1）嘅用家：**需要卸載舊版一次**，再裝 v0.2.2；之後所有版本簽名一致，可正常覆蓋升級。
+
 ### 發新版本（你自己操作）
 ```bash
 cd pinyin-typing-app
@@ -82,19 +91,19 @@ git push origin v0.3.0
 ```
 GitHub Actions 自動：build APK → 建立公開 Release（body 內嵌 version.json）→ 上傳 APK asset。App 下次啟動就 detected。
 
-> versionCode 由 Actions run number 注入，確保每次 tag 都比上一版大。
+> versionCode 由 tag 語意化計算（v0.2.2 → 202），確保單調遞增且與 versionName 對應。
 
 ### 現況
-- 已有公開 Release：`v0.2.1`（含 APK asset），App 可正確檢查更新
+- 已有公開 Release：`v0.2.2`（含 APK asset，固定簽名）
 - APK 內無任何 token
-- 仓库 = 公開， APK 公開可下載
+- 仓库 = 公開，APK 公開可下載
 
 ## 已构建 APK
 
-Debug APK 已成功构建，位置：
+APK 位置：
 
 - 项目内：`app/build/outputs/apk/debug/app-debug.apk`
-- 工作区副本：`../pinyin-typing-debug.apk`
+- 工作区副本：`../pinyin-typing-v0.2.2.apk`、`../pinyin-typing-debug.apk`
 
 可直接把 APK 传到 Android 手机安装。首次安装需在系统设置中允许“安装未知来源应用”。
 
