@@ -15,3 +15,5 @@ signing/*.keystore
 
 
 signing.keystore
+
+.kotlin/
