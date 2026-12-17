@@ -225,6 +225,13 @@ object SeedData {
     fun lesson(day: Int): Lesson =
         lessons().firstOrNull { it.day == day } ?: lessons().first()
 
+    /**
+     * 題流模式：把所有課的題目攤平成一個題庫。
+     * 去重（同一 id 只留一題），避免題流裡反覆出現完全相同的題。
+     */
+    fun allExercises(): List<Exercise> =
+        lessons().flatMap { it.exercises }.distinctBy { it.id }
+
     fun diagnosticExercises(): List<Exercise> = listOf(
         lessons()[0].exercises[0],
         lessons()[0].exercises[1],

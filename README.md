@@ -1,6 +1,25 @@
-# 拼音打字入门 App — Android 项目骨架
+# 拼音打字入门 App — Android（題流版）
 
-基于《拼音打字入门 App 产品需求文档》生成的最小可运行骨架。目标是把 PRD 中的 P0 学习闭环落成可继续开发的 Android 工程。
+基於《拼音打字入門 App 產品需求文檔》生成的可運行 Android 工程。
+
+## 現行設計：題流 + Brutalist 視覺（v0.2）
+
+2026-12-18 改版，取代早期「每日一課 / Day 1-7」：
+
+### 交互：一題接一題過
+- 打開 App 即進入題流，無選課、無通關、無「明日再來」
+- 答啱 → 短暫展示正確 → 自動滑入下一題
+- 答錯 → 題卡抖動 + 紅框 + 揭示正確答案 → 該題重新入隊尾，稍後再遇
+- 頂部題號 `001` 一路跳，連擊 `×N`、正確率、最長連擊實時統計
+- 題型混合：聽音辨拼 / 看字打拼（內建鍵帽）/ 拼音選字 / 跟讀對比
+
+### 視覺：Brutalist / raw
+- 暖近黑底 `#14110D` + 單一琥珀強調 `#FFB020` + 語義紅橙 `#FF5C3A`
+- 裸粗邊框、硬偏移陰影、超大黑色標題、等寬數字
+- 固定暗色，不跟隨系統淺色
+- 高對比（正文 `#F4ECDC` on `#14110D` ≈ 14:1），觸控目標 ≥ 48dp
+
+> 完整可點按的 HTML 高保真原型喺 `../pinyin-prototype/index.html`（含語音朗讀、四種題型、答對自動過題）。Compose 版用系统字型 + Black 字重模擬展示字；若要 1:1 還原 Archivo Black / IBM Plex Mono，之後放入 `res/font` 真字型檔。
 
 ## 技术栈
 
@@ -36,11 +55,11 @@ pinyin-typing-app/
 │       │   │   ├── model/   # 课程/练习模型与首周种子数据
 │       │   │   └── repo/    # 仓库与设置
 │       │   └── ui/
-│       │       ├── MainViewModel.kt
+│       │       ├── MainViewModel.kt    # 題流引擎（佇列 / 答啱自動過 / 錯題回隊）
 │       │       ├── component/PinyinKeyboard.kt
 │       │       ├── navigation/AppNavHost.kt
-│       │       ├── screen/   # 首页、诊断、课程、错题、设置
-│       │       └── theme/    # Compose 主题
+│       │       ├── screen/   # FlowScreen（題流主頁）、ReviewScreen、SettingsScreen
+│       │       └── theme/    # Brutalist 色彩 / 字階 / 主題
 │       └── res/values/
 └── README.md
 ```
