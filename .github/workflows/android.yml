@@ -11,6 +11,8 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write     # 建立 Release / 上傳 asset 需要
     steps:
       - name: Checkout
         uses: actions/checkout@v4
