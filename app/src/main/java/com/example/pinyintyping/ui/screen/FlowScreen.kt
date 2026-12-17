@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -394,22 +395,25 @@ private fun TypeBody(
         listOf("a","s","d","f","g","h","j","k","l"),
         listOf("z","x","c","v","b","n","m")
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 間距縮到 4dp，令每粒鍵盡量闊，字母唔會被擠走
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { k -> KeyBox(k, Modifier.weight(1f)) { vm.onKey(k) } }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(
                 onClick = { vm.onKey("del") },
                 modifier = Modifier.weight(1.5f).height(48.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Surface2, contentColor = TextPrimary),
                 shape = RoundedCornerShape(2.dp)
             ) { Text("刪除") }
             Button(
                 onClick = { vm.onKey("go") },
                 modifier = Modifier.weight(2.3f).height(48.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AccentInk),
                 shape = RoundedCornerShape(2.dp)
             ) { Text("確定 ↵") }
@@ -424,6 +428,8 @@ private fun KeyBox(label: String, modifier: Modifier, onClick: () -> Unit) {
         modifier = modifier
             .height(52.dp)
             .border(1.dp, BorderStrong.copy(alpha = 0.35f), RoundedCornerShape(2.dp)),
+        // 關鍵：Button 預設左右 contentPadding 各 24dp，闊度得 ~22dp 的鍵帽會變 0，字母被 clip 走
+        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Surface2,
             contentColor = TextPrimary,
@@ -432,8 +438,14 @@ private fun KeyBox(label: String, modifier: Modifier, onClick: () -> Unit) {
         ),
         shape = RoundedCornerShape(2.dp)
     ) {
-        // 唔用 FontFamily.Monospace：部分裝置唔渲染，改系統字 + 明確顏色，確保鍵帽字母一定睇到
-        Text(label, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = label,
+            color = TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
