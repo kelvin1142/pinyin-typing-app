@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -86,6 +87,7 @@ fun FlowScreen(
     val shake = remember { Animatable(0f) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val q = state.current
 
     // 答題後（尤其 C 題收鍵盤後）自動捲到底，令批改面板可見
     LaunchedEffect(state.answered, state.qNo) {
@@ -163,6 +165,12 @@ fun FlowScreen(
                     titleContentColor = TextPrimary
                 )
             )
+        },
+        // B 題鍵盤固定在畫面底部，唔再塞入題卡：永遠唔會頂走 / 遮住內容
+        bottomBar = {
+            if (q?.type == ExerciseType.PINYIN_INPUT && !state.answered) {
+                PinyinKeypad(vm)
+            }
         }
     ) { pad ->
         Column(
@@ -223,7 +231,6 @@ fun FlowScreen(
             }
 
             // 題卡（裸邊框 + 硬陰影）
-            val q = state.current
             if (q != null) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     // 硬陰影層
@@ -260,7 +267,7 @@ fun FlowScreen(
 
                         when (q.type) {
                             ExerciseType.LISTEN_CHOICE -> ListenBody(q, state, vm)
-                            ExerciseType.PINYIN_INPUT -> TypeBody(q, state, vm)
+                            ExerciseType.PINYIN_INPUT -> TypeBody(q, state)
                             ExerciseType.REAL_IME -> RealImeBody(q, state, vm) {
                                 // 聚焦時等鍵盤彈出，再捲到底部令輸入框＋提交掣露出嚟
                                 scope.launch {
@@ -385,8 +392,7 @@ private fun ListenBody(
 @Composable
 private fun TypeBody(
     q: com.example.pinyintyping.data.model.Exercise,
-    state: com.example.pinyintyping.ui.FlowState,
-    vm: MainViewModel
+    state: com.example.pinyintyping.ui.FlowState
 ) {
     Text(
         q.audioText.ifBlank { q.answer },
@@ -421,15 +427,25 @@ private fun TypeBody(
             Spacer(Modifier.width(8.dp))
         }
     }
-    Spacer(Modifier.height(10.dp))
+}
+
+/** B 題固定底部鍵盤 */
+@Composable
+private fun PinyinKeypad(vm: MainViewModel) {
     val rows = listOf(
         listOf("q","w","e","r","t","y","u","i","o","p"),
         listOf("a","s","d","f","g","h","j","k","l"),
         listOf("z","x","c","v","b","n","m")
     )
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Bg)
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         rows.forEach { row ->
-            // 間距縮到 4dp，令每粒鍵盡量闊，字母唔會被擠走
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { k -> KeyBox(k, Modifier.weight(1f)) { vm.onKey(k) } }
             }
@@ -497,12 +513,7 @@ private fun RealImeBody(
     OutlinedTextField(
         value = state.realImeInput,
         onValueChange = vm::onRealImeChange,
-        label = {
-            Text(
-                if (q.pinyinHint.isNotBlank()) "打拼音 ${q.pinyinHint} 或選字（${q.answer}）"
-                else "輸入答案"
-            )
-        },
+        label = { Text("打拼音或選字") },
         enabled = !state.answered,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
