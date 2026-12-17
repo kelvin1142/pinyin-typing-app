@@ -39,6 +39,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.example.pinyintyping.data.model.ExerciseType
 import com.example.pinyintyping.ui.MainViewModel
 import com.example.pinyintyping.ui.theme.Accent
@@ -82,6 +85,15 @@ fun FlowScreen(
     val state by vm.ui.collectAsState()
     val shake = remember { Animatable(0f) }
     val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
+    // 答題後（尤其 C 題收鍵盤後）自動捲到底，令批改面板可見
+    LaunchedEffect(state.answered, state.qNo) {
+        if (state.answered) {
+            kotlinx.coroutines.delay(180)
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
 
     // 每次換題自動滾返頂，避免上一題鍵盤造成嘅 scroll 令題號被推走
     LaunchedEffect(state.qNo) { scrollState.scrollTo(0) }
@@ -249,7 +261,13 @@ fun FlowScreen(
                         when (q.type) {
                             ExerciseType.LISTEN_CHOICE -> ListenBody(q, state, vm)
                             ExerciseType.PINYIN_INPUT -> TypeBody(q, state, vm)
-                            ExerciseType.REAL_IME -> RealImeBody(q, state, vm)
+                            ExerciseType.REAL_IME -> RealImeBody(q, state, vm) {
+                                // 聚焦時等鍵盤彈出，再捲到底部令輸入框＋提交掣露出嚟
+                                scope.launch {
+                                    kotlinx.coroutines.delay(350)
+                                    scrollState.animateScrollTo(scrollState.maxValue)
+                                }
+                            }
                             ExerciseType.RECORD_COMPARE -> RecordBody(q, state, vm, recordPermission)
                         }
                         // 答題後即時在題卡內顯示批改（唔會被鍵盤遮住）
@@ -467,7 +485,8 @@ private fun KeyBox(label: String, modifier: Modifier, onClick: () -> Unit) {
 private fun RealImeBody(
     q: com.example.pinyintyping.data.model.Exercise,
     state: com.example.pinyintyping.ui.FlowState,
-    vm: MainViewModel
+    vm: MainViewModel,
+    onFocus: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     // 提交後強制收鍵盤，令批改面板可見
@@ -491,7 +510,9 @@ private fun RealImeBody(
             focusManager.clearFocus()
             vm.submitRealIme()
         }),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { if (it.isFocused) onFocus() },
         colors = TextFieldDefaults.colors(
             focusedContainerColor = Surface2,
             unfocusedContainerColor = Surface2,
