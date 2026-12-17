@@ -3,7 +3,7 @@ package com.example.pinyintyping.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.pinyintyping.audio.AndroidTts
+import com.example.pinyintyping.audio.AudioPlayer
 import com.example.pinyintyping.audio.AudioRecorder
 import com.example.pinyintyping.data.db.AppDatabase
 import com.example.pinyintyping.data.model.Exercise
@@ -53,7 +53,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val appContext = app.applicationContext
     private val repository = AppRepository(AppDatabase.get(app).dao())
     private val settings = SettingsRepository(app)
-    private val tts = AndroidTts(app)
+    private val audioPlayer = AudioPlayer(app)
     private val recorder = AudioRecorder(app)
     private val updateRepo = UpdateRepository(app)
 
@@ -190,7 +190,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun playStandardAudio() {
         val q = _ui.value.current ?: return
         val text = q.audioText.ifBlank { q.answer }
-        tts.speak(text, settings.slowAudio)
+        // 優先播 res/raw 內置音頻，TTS 只作後備
+        audioPlayer.play(q.id, text, settings.slowAudio)
     }
 
     fun toggleSlowAudio() {
@@ -279,7 +280,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        tts.shutdown()
+        audioPlayer.release()
         recorder.release()
         super.onCleared()
     }
