@@ -421,10 +421,20 @@ private fun TypeBody(
 private fun KeyBox(label: String, modifier: Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Surface2, contentColor = TextPrimary),
+        modifier = modifier
+            .height(52.dp)
+            .border(1.dp, BorderStrong.copy(alpha = 0.35f), RoundedCornerShape(2.dp)),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Surface2,
+            contentColor = TextPrimary,
+            disabledContainerColor = Surface2,
+            disabledContentColor = TextPrimary
+        ),
         shape = RoundedCornerShape(2.dp)
-    ) { Text(label, fontFamily = MONO, fontSize = 15.sp) }
+    ) {
+        // 唔用 FontFamily.Monospace：部分裝置唔渲染，改系統字 + 明確顏色，確保鍵帽字母一定睇到
+        Text(label, color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable

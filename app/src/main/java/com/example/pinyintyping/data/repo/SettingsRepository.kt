@@ -21,21 +21,12 @@ class SettingsRepository(context: Context) {
         get() = sp.getBoolean(KEY_SLOW_AUDIO, false)
         set(value) = sp.edit().putBoolean(KEY_SLOW_AUDIO, value).apply()
 
-    /** 升級用 GitHub token：只存本機，唔嵌入 APK。 */
-    var updateToken: String
-        get() = sp.getString(KEY_UPDATE_TOKEN, "").orEmpty()
-        set(value) = sp.edit().putString(KEY_UPDATE_TOKEN, value).apply()
-
-    /** 重置進度時唔清除 token，避免用戶要重新輸入。 */
     fun clear() {
-        val token = updateToken
         sp.edit().clear().apply()
-        updateToken = token
     }
 
     private companion object {
         const val KEY_TRADITIONAL = "traditional"
         const val KEY_SLOW_AUDIO = "slow_audio"
-        const val KEY_UPDATE_TOKEN = "update_token"
     }
 }

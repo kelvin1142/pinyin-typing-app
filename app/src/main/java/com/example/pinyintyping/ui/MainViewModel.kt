@@ -55,7 +55,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = SettingsRepository(app)
     private val tts = AndroidTts(app)
     private val recorder = AudioRecorder(app)
-    private val updateRepo = UpdateRepository(app) { settings.updateToken }
+    private val updateRepo = UpdateRepository(app)
 
     private var queue: MutableList<Exercise> = mutableListOf()
 
@@ -244,16 +244,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- 自動升級 ----
-    private val _updateToken = MutableStateFlow(settings.updateToken)
-    val updateToken: StateFlow<String> = _updateToken.asStateFlow()
-
-    fun setUpdateToken(token: String) {
-        settings.updateToken = token.trim()
-        _updateToken.value = token.trim()
-        _updateDismissed.value = false
-        checkUpdate(force = true)
-    }
-
     fun checkUpdate(force: Boolean = false) {
         if (!force && _updateDismissed.value) return
         viewModelScope.launch {
