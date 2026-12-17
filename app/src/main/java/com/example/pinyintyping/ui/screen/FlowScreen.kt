@@ -320,33 +320,30 @@ private fun ListenBody(
     opts.forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { opt ->
-                val isAnswer = opts.flatten().firstOrNull { it == q.answer } == opt
-                val picked = state.answered && isAnswer && state.isCorrect
-                val wrongPick = state.answered && isAnswer && !state.isCorrect
+                val isAnswer = opt == q.answer
+                val isSelected = state.selectedOption == opt
+                // 答完之後：正確答案 = 琥珀；你揀錯嘅選項 = 紅；其他 = 灰
+                val container = when {
+                    !state.answered -> Surface2
+                    isAnswer -> Accent
+                    isSelected -> Danger
+                    else -> Surface2
+                }
+                val content = when {
+                    !state.answered -> TextPrimary
+                    isAnswer -> AccentInk
+                    isSelected -> Bg
+                    else -> Muted
+                }
                 Button(
                     onClick = { vm.submitChoice(opt) },
                     enabled = !state.answered,
                     modifier = Modifier.weight(1f).height(62.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = when {
-                            picked -> Accent
-                            state.answered -> Surface2
-                            else -> Surface2
-                        },
-                        contentColor = when {
-                            picked -> AccentInk
-                            state.answered -> Muted
-                            else -> TextPrimary
-                        },
-                        disabledContainerColor = when {
-                            wrongPick -> Danger
-                            state.answered && isAnswer -> Surface3
-                            else -> Surface2
-                        },
-                        disabledContentColor = when {
-                            wrongPick -> Bg
-                            else -> Muted
-                        }
+                        containerColor = container,
+                        contentColor = content,
+                        disabledContainerColor = container,
+                        disabledContentColor = content
                     ),
                     shape = RoundedCornerShape(2.dp)
                 ) { Text(opt, fontFamily = MONO, fontSize = 15.sp) }
@@ -510,7 +507,12 @@ private fun CorrectionPanel(
     val userInput = when (q.type) {
         ExerciseType.REAL_IME -> state.realImeInput
         ExerciseType.PINYIN_INPUT -> state.typed
+        ExerciseType.LISTEN_CHOICE -> state.selectedOption.orEmpty()
         else -> ""
+    }
+    val userLabel = when (q.type) {
+        ExerciseType.LISTEN_CHOICE -> "你揀咗"
+        else -> "你打咗"
     }
     val py = q.pinyinHint.ifBlank { if (q.type == ExerciseType.PINYIN_INPUT) q.answer else "" }
     val tone = if (state.isCorrect) Accent else Danger
@@ -529,7 +531,7 @@ private fun CorrectionPanel(
         } else {
             Text("✗ 答錯咗", color = Danger, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             if (userInput.isNotBlank()) {
-                Text("你打咗：$userInput", color = TextPrimary, fontSize = 14.sp)
+                Text("$userLabel：$userInput", color = TextPrimary, fontSize = 14.sp)
             }
             Text("正確答案：${q.answer}", color = Accent, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             if (py.isNotBlank()) {

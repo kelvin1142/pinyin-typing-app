@@ -39,6 +39,7 @@ data class FlowState(
     val isCorrect: Boolean = false,
     val typed: String = "",        // 拼寫題已輸入
     val realImeInput: String = "",
+    val selectedOption: String? = null,   // 選擇題實際撳咗邊個選項
     val feedback: String = "答啱自動過題；答錯會喺稍後再出現。",
     val slowAudio: Boolean = false,
     val traditional: Boolean = true,
@@ -110,6 +111,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             isCorrect = false,
             typed = "",
             realImeInput = "",
+            selectedOption = null,
             feedback = "答啱自動過題；答錯會喺稍後再出現。",
             recordingPath = null,
             isRecording = false
@@ -137,6 +139,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun submitChoice(value: String) {
         val q = _ui.value.current ?: return
+        _ui.value = _ui.value.copy(selectedOption = value)
         judge(value, value == q.answer.trim())
     }
 
