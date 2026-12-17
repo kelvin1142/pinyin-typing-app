@@ -1,8 +1,9 @@
-name: Build Android APK
+name: Build & Release Android APK
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -28,15 +29,49 @@ jobs:
           yes | sdkmanager --licenses || true
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.7
+      # token 唔嵌入 APK：App 設定頁由用戶輸入，只存本機
+
+      - name: Export version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "ANDROID_VERSION_CODE=${{ github.run_number }}" >> $GITHUB_ENV
+          echo "ANDROID_VERSION_NAME=${{ github.ref_name }}" >> $GITHUB_ENV
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Rename APK with version
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          case "$VERSION" in
+            v*) ;;
+            *) VERSION="v0.2.0-dev" ;;
+          esac
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/pinyin-typing-${VERSION}.apk"
+          echo "APK_NAME=pinyin-typing-${VERSION}.apk" >> $GITHUB_ENV
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pinyin-typing-debug-apk
+          name: pinyin-typing-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # ---- 自動發布：push tag v* 時建立 Release，App 就能檢查升級 ----
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body: |
+            ```json
+            {
+              "versionCode": ${{ github.run_number }},
+              "versionName": "${{ github.ref_name }}",
+              "changelog": "題流模式 + Brutalist 視覺；啟動自動檢查更新",
+              "apkAssetName": "${{ env.APK_NAME }}"
+            }
+            ```
+          files: app/build/outputs/apk/debug/${{ env.APK_NAME }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

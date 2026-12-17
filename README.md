@@ -64,6 +64,41 @@ pinyin-typing-app/
 └── README.md
 ```
 
+## 自動升級（v0.2 新增）
+
+App 啟動時自動檢查新版。因為 repo 係私隱，要設定一次 GitHub token：
+
+### 1. 產生 fine-grained token（一次性）
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens**
+2. Generate new token，Resource owner 選 `kelvin1142`
+3. Repository access：**Only select repositories** → `pinyin-typing-app`
+4. Permissions → Repository permissions → **Contents: Read only**
+5. 複製 token（`github_pat_...`）
+
+> 唔好用 Classic `repo` 全權限 token —— fine-grained 只讀 Content 夠用，外洩都只能讀呢個 repo。
+
+### 2. 喺 App 輸入
+設定頁 →「自動升級」→ 貼入 token →「儲存並檢查」。token **只存手機本機 SharedPreferences**，唔嵌入 APK、唔上傳。
+
+### 3. 之後全自動
+App 啟動 → 自動 check GitHub Release → 有新版彈窗（版本 + 更新內容）→「立即更新」→ 背景下載 APK → 拉起系統安裝畫面。
+首次安装需喺系統授權「安裝未知應用程式」。
+
+> Android 保安限制：App 不能背景靜默安裝（除非系統簽名/Root），最後一步必需用戶確認安裝。
+
+### 4. 發新版本（你自己操作）
+```bash
+cd pinyin-typing-app
+git tag v0.3.0
+git push origin v0.3.0
+```
+GitHub Actions 自動：build APK → 建立 Release（body 內嵌 version.json）→ 上傳 APK asset。App 下次啟動就 detected。
+
+### 安全設計
+- APK 內無任何 token（已用 `strings` 驗證無 `ghp_` / `github_pat_`）
+- token 只存本機，重置進度唔清除
+- Release 用 Actions 內建 `GITHUB_TOKEN`
+
 ## 已构建 APK
 
 Debug APK 已成功构建，位置：

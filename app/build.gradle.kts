@@ -5,6 +5,8 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// 升級 token 唔嵌入 APK（安全）：由用戶首次喺 App 設定頁輸入，存本機。
+// 倉庫_owner/repo 係公開資訊，寫死喺 BuildConfig 即可。
 android {
     namespace = "com.example.pinyintyping"
     compileSdk = 35
@@ -13,8 +15,13 @@ android {
         applicationId = "com.example.pinyintyping"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI 可注入 versionCode，确保同 Release body 的 versionCode 对得上
+        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 2
+        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "0.2.0"
+
+        // 升級來源（公開資訊）；token 由用戶喺 App 內輸入，存本機
+        buildConfigField("String", "UPDATE_OWNER", "\"kelvin1142\"")
+        buildConfigField("String", "UPDATE_REPO", "\"pinyin-typing-app\"")
     }
 
     buildTypes {
@@ -29,6 +36,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -45,6 +53,7 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(composeBom)
 
+    implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")

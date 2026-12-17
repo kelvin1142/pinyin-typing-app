@@ -75,7 +75,21 @@ fun FlowScreen(
 ) {
     val state by vm.ui.collectAsState()
     val shake = remember { Animatable(0f) }
-    val ctx = LocalContext.current
+
+    // 升級：啟動時自動檢查一次
+    val updateResult by vm.updateResult.collectAsState()
+    val download by vm.download.collectAsState()
+    val dismissed by vm.updateDismissed.collectAsState()
+    LaunchedEffect(Unit) { vm.checkUpdate() }
+
+    if (updateResult is com.example.pinyintyping.update.UpdateResult.Available && !dismissed) {
+        UpdateDialog(
+            update = updateResult as com.example.pinyintyping.update.UpdateResult.Available,
+            download = download,
+            onConfirm = { vm.downloadAndInstall((updateResult as com.example.pinyintyping.update.UpdateResult.Available).downloadUrl) },
+            onDismiss = { vm.dismissUpdate() }
+        )
+    }
 
     val recordPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()

@@ -11,6 +11,10 @@ import com.example.pinyintyping.data.model.ExerciseType
 import com.example.pinyintyping.data.model.SeedData
 import com.example.pinyintyping.data.repo.AppRepository
 import com.example.pinyintyping.data.repo.SettingsRepository
+import com.example.pinyintyping.update.ApkInstaller
+import com.example.pinyintyping.update.DownloadProgress
+import com.example.pinyintyping.update.UpdateRepository
+import com.example.pinyintyping.update.UpdateResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,12 +50,22 @@ data class FlowState(
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
+    private val appContext = app.applicationContext
     private val repository = AppRepository(AppDatabase.get(app).dao())
     private val settings = SettingsRepository(app)
     private val tts = AndroidTts(app)
     private val recorder = AudioRecorder(app)
+    private val updateRepo = UpdateRepository(app) { settings.updateToken }
 
     private var queue: MutableList<Exercise> = mutableListOf()
+
+    // ---- 自動升級狀態 ----
+    private val _updateResult = MutableStateFlow<UpdateResult>(UpdateResult.Skipped)
+    val updateResult: StateFlow<UpdateResult> = _updateResult.asStateFlow()
+    private val _download = MutableStateFlow(DownloadProgress(false, 0))
+    val download: StateFlow<DownloadProgress> = _download.asStateFlow()
+    private val _updateDismissed = MutableStateFlow(false)
+    val updateDismissed: StateFlow<Boolean> = _updateDismissed.asStateFlow()
 
     val mistakes = repository.observeOpenMistakes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -227,6 +241,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             settings.clear()
         }
         resetFlow()
+    }
+
+    // ---- 自動升級 ----
+    private val _updateToken = MutableStateFlow(settings.updateToken)
+    val updateToken: StateFlow<String> = _updateToken.asStateFlow()
+
+    fun setUpdateToken(token: String) {
+        settings.updateToken = token.trim()
+        _updateToken.value = token.trim()
+        _updateDismissed.value = false
+        checkUpdate(force = true)
+    }
+
+    fun checkUpdate(force: Boolean = false) {
+        if (!force && _updateDismissed.value) return
+        viewModelScope.launch {
+            _updateResult.value = updateRepo.checkUpdate()
+        }
+    }
+
+    fun dismissUpdate() {
+        _updateDismissed.value = true
+    }
+
+    fun downloadAndInstall(url: String) {
+        if (_download.value.isDownloading) return
+        viewModelScope.launch {
+            _download.value = DownloadProgress(true, 0)
+            try {
+                val apk = updateRepo.downloadApk(url) { pct ->
+                    _download.value = DownloadProgress(true, pct)
+                }
+                _download.value = DownloadProgress(false, 100, done = true)
+                ApkInstaller.install(appContext, apk)   // 拉起系統安裝畫面
+            } catch (e: Exception) {
+                _download.value = DownloadProgress(false, 0, error = e.message ?: "下載失敗")
+            }
+        }
     }
 
     private fun mistakeType(type: ExerciseType): String = when (type) {
