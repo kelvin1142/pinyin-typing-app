@@ -246,7 +246,11 @@ fun FlowScreen(
                             ExerciseType.RECORD_COMPARE -> RecordBody(q, state, vm, recordPermission)
                         }
                         // 答題後即時在題卡內顯示批改（唔會被鍵盤遮住）
-                        if (state.answered) CorrectionPanel(q, state)
+                        if (state.answered) CorrectionPanel(
+                            q = q,
+                            state = state,
+                            onRetry = if (q.type == ExerciseType.LISTEN_CHOICE) vm::retryChoice else null
+                        )
                     }
                 }
 
@@ -502,7 +506,8 @@ private fun RealImeBody(
 @Composable
 private fun CorrectionPanel(
     q: com.example.pinyintyping.data.model.Exercise,
-    state: com.example.pinyintyping.ui.FlowState
+    state: com.example.pinyintyping.ui.FlowState,
+    onRetry: (() -> Unit)? = null
 ) {
     val userInput = when (q.type) {
         ExerciseType.REAL_IME -> state.realImeInput
@@ -539,6 +544,14 @@ private fun CorrectionPanel(
                 if (q.type == ExerciseType.REAL_IME) {
                     Text("用拼音輸入法打 $py，然後揀「${q.answer}」", color = Muted, fontSize = 13.sp)
                 }
+            }
+            if (onRetry != null) {
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AccentInk),
+                    shape = RoundedCornerShape(2.dp)
+                ) { Text("再試一次") }
             }
         }
     }

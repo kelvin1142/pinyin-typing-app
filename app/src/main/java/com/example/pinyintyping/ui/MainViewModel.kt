@@ -40,6 +40,7 @@ data class FlowState(
     val typed: String = "",        // 拼寫題已輸入
     val realImeInput: String = "",
     val selectedOption: String? = null,   // 選擇題實際撳咗邊個選項
+    val retrying: Boolean = false,         // 聽音題答錯後再試（唔重複計分）
     val feedback: String = "答啱自動過題；答錯會喺稍後再出現。",
     val slowAudio: Boolean = false,
     val traditional: Boolean = true,
@@ -112,6 +113,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             typed = "",
             realImeInput = "",
             selectedOption = null,
+            retrying = false,
             feedback = "答啱自動過題；答錯會喺稍後再出現。",
             recordingPath = null,
             isRecording = false
@@ -140,7 +142,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun submitChoice(value: String) {
         val q = _ui.value.current ?: return
         _ui.value = _ui.value.copy(selectedOption = value)
-        judge(value, value == q.answer.trim())
+        val correct = value == q.answer.trim()
+        if (_ui.value.retrying) {
+            // 答錯後再試：唔再改 done/right/streak，只更新顯示同批改
+            _ui.value = _ui.value.copy(
+                answered = true,
+                isCorrect = correct,
+                feedback = if (correct) "正確。${q.answer}" else "仍未答啱。正確答案：${q.answer}。"
+            )
+            if (correct) playStandardAudio()
+            return
+        }
+        judge(value, correct)
+    }
+
+    /** 聽音題答錯後，允許即刻再試一次（第一次答錯已記錄）。 */
+    fun retryChoice() {
+        val q = _ui.value.current ?: return
+        if (q.type != ExerciseType.LISTEN_CHOICE) return
+        if (!_ui.value.answered || _ui.value.isCorrect) return
+        _ui.value = _ui.value.copy(
+            answered = false,
+            isCorrect = false,
+            selectedOption = null,
+            retrying = true,
+            feedback = "再試一次：聽清楚，再揀一次。"
+        )
     }
 
     fun submitPinyin() {
