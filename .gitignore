@@ -9,3 +9,9 @@
 .cxx
 local.properties
 app/build/
+# 簽名 keystore 絕不入版（由 local.properties / GitHub Secrets 提供）
+signing/*.keystore
+*.jks
+
+
+signing.keystore

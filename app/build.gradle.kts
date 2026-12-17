@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,8 +7,29 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// 升級 token 唔嵌入 APK（安全）：由用戶首次喺 App 設定頁輸入，存本機。
-// 倉庫_owner/repo 係公開資訊，寫死喺 BuildConfig 即可。
+// 讀取本地設定（key store 等，已列入 .gitignore）
+val localProps = Properties()
+val localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localProps.load(localPropsFile.inputStream())
+}
+
+// 版本號來自 version.properties（CI 可用 tag 覆蓋，確保 app 與 Release 一致）
+val versionProps = Properties()
+val versionFile = rootProject.file("version.properties")
+if (versionFile.exists()) {
+    versionProps.load(versionFile.inputStream())
+}
+
+// 簽名：本地用 local.properties；CI 用環境變數（由 GitHub Secrets 提供）
+val signingStorePath = System.getenv("KEYSTORE_FILE") ?: localProps.getProperty("key.store", "")
+val signingStorePassword = System.getenv("KEYSTORE_PASSWORD") ?: localProps.getProperty("key.store.password", "")
+val signingKeyAlias = System.getenv("KEY_ALIAS") ?: localProps.getProperty("key.alias", "")
+val signingKeyPassword = System.getenv("KEY_PASSWORD") ?: localProps.getProperty("key.password", "")
+val hasSigning = signingStorePath.isNotBlank() &&
+    rootProject.file(signingStorePath).exists() &&
+    signingStorePassword.isNotBlank() && signingKeyAlias.isNotBlank() && signingKeyPassword.isNotBlank()
+
 android {
     namespace = "com.example.pinyintyping"
     compileSdk = 35
@@ -15,17 +38,34 @@ android {
         applicationId = "com.example.pinyintyping"
         minSdk = 26
         targetSdk = 35
-        // CI 可注入 versionCode，确保同 Release body 的 versionCode 对得上
-        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 2
-        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "0.2.0"
+        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull()
+            ?: versionProps.getProperty("VERSION_CODE", "2").toInt()
+        versionName = System.getenv("ANDROID_VERSION_NAME")
+            ?: versionProps.getProperty("VERSION_NAME", "0.2.0")
 
-        // 升級來源（公開資訊）；token 由用戶喺 App 內輸入，存本機
+        // 升級來源（公開資訊）
         buildConfigField("String", "UPDATE_OWNER", "\"kelvin1142\"")
         buildConfigField("String", "UPDATE_REPO", "\"pinyin-typing-app\"")
     }
 
+    signingConfigs {
+        if (hasSigning) {
+            create("fixed") {
+                storeFile = rootProject.file(signingStorePath)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // 用固定簽名：本地同 CI 簽名一致，先至可以覆蓋升級
+            if (hasSigning) signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
+            if (hasSigning) signingConfig = signingConfigs.getByName("fixed")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
