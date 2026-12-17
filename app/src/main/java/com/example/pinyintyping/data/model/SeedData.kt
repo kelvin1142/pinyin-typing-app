@@ -38,7 +38,8 @@ object SeedData {
                     prompt = "切换到讯飞拼音，输入：学习",
                     audioText = "学习",
                     answer = "学习",
-                    meaning = "学习"
+                    meaning = "学习",
+                    pinyinHint = "xuexi"
                 ),
                 Exercise(
                     id = "d1-record-xuexi",
@@ -76,7 +77,8 @@ object SeedData {
                     type = ExerciseType.REAL_IME,
                     prompt = "切换到讯飞拼音，输入：妈妈",
                     answer = "妈妈",
-                    audioText = "妈妈"
+                    audioText = "妈妈",
+                    pinyinHint = "mama"
                 )
             )
         ),
@@ -114,7 +116,8 @@ object SeedData {
                     type = ExerciseType.REAL_IME,
                     prompt = "切换到讯飞拼音，输入：知识",
                     answer = "知识",
-                    audioText = "知识"
+                    audioText = "知识",
+                    pinyinHint = "zhishi"
                 )
             )
         ),
@@ -144,7 +147,8 @@ object SeedData {
                     type = ExerciseType.REAL_IME,
                     prompt = "切换到讯飞拼音，输入：学生",
                     answer = "学生",
-                    audioText = "学生"
+                    audioText = "学生",
+                    pinyinHint = "xuesheng"
                 )
             )
         ),
@@ -166,7 +170,8 @@ object SeedData {
                     type = ExerciseType.REAL_IME,
                     prompt = "切换到讯飞拼音，输入：爸爸",
                     answer = "爸爸",
-                    audioText = "爸爸"
+                    audioText = "爸爸",
+                    pinyinHint = "baba"
                 )
             )
         ),
@@ -187,7 +192,8 @@ object SeedData {
                     type = ExerciseType.REAL_IME,
                     prompt = "切换到讯飞拼音，输入：输入法",
                     answer = "输入法",
-                    audioText = "输入法"
+                    audioText = "输入法",
+                    pinyinHint = "shurufa"
                 )
             )
         ),
@@ -216,7 +222,8 @@ object SeedData {
                     type = ExerciseType.REAL_IME,
                     prompt = "切换到讯飞拼音，输入：学习",
                     answer = "学习",
-                    audioText = "学习"
+                    audioText = "学习",
+                    pinyinHint = "xuexi"
                 )
             )
         )
@@ -230,7 +237,10 @@ object SeedData {
      * 去重（同一 id 只留一題），避免題流裡反覆出現完全相同的題。
      */
     fun allExercises(): List<Exercise> =
-        lessons().flatMap { it.exercises }.distinctBy { it.id }
+        lessons().flatMap { it.exercises }
+            // 去重：同一「題型 + 答案」只保留一題（例如 Day1 同 Day7 都練「學習」聽音，只留一次）
+            // 同一詞嘅不同題型（聽／打／選／讀）會保留，因為練嘅能力唔同
+            .distinctBy { "${it.type}_${it.answer.trim().lowercase()}" }
 
     fun diagnosticExercises(): List<Exercise> = listOf(
         lessons()[0].exercises[0],

@@ -94,8 +94,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun nextQuestion() {
+        val prevAnswer = _ui.value.current?.answer?.trim()?.lowercase()
         if (queue.isEmpty()) queue = SeedData.allExercises().shuffled().toMutableList()
-        val next = queue.removeAt(0)
+        // 避免連續兩題同一個詞（即使題型唔同），減少「好似重複」嘅感覺
+        var pickIndex = 0
+        if (prevAnswer != null) {
+            val alt = queue.indexOfFirst { it.answer.trim().lowercase() != prevAnswer }
+            if (alt > 0) pickIndex = alt
+        }
+        val next = queue.removeAt(pickIndex)
         _ui.value = _ui.value.copy(
             current = next,
             qNo = _ui.value.qNo + 1,
@@ -167,11 +174,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         val feedback = if (correct) {
-            "正確。${q.answer}"
+            if (q.pinyinHint.isNotBlank()) "正確。${q.answer}（${q.pinyinHint}）" else "正確。${q.answer}"
         } else {
             // 錯題重新入隊尾，稍後再遇
             queue.add(q)
-            "正確答案：${q.answer}。已重新排入題流。"
+            when (q.type) {
+                ExerciseType.PINYIN_INPUT -> "拼錯咗。正確拼音：${q.answer}。已重新排入題流。"
+                ExerciseType.REAL_IME -> "打錯咗。正確答案：${q.answer}；下次打 ${q.pinyinHint.ifBlank { q.answer }} 再揀字。"
+                else -> "答錯咗。正確答案：${q.answer}。已重新排入題流。"
+            }
         }
 
         _ui.value = _ui.value.copy(

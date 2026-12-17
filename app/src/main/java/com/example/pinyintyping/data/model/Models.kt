@@ -23,7 +23,9 @@ data class Exercise(
     val meaning: String? = null,
     val breakdown: String? = null,
     val hint: String? = null,
-    val options: List<String> = emptyList()
+    val options: List<String> = emptyList(),
+    /** 真實輸入題嘅拼音提示（例如「学习」→ xuexi），用嚟教用戶下次點打 */
+    val pinyinHint: String = ""
 )
 
 data class Lesson(

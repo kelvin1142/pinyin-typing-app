@@ -40,6 +40,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -241,6 +245,8 @@ fun FlowScreen(
                             ExerciseType.REAL_IME -> RealImeBody(q, state, vm)
                             ExerciseType.RECORD_COMPARE -> RecordBody(q, state, vm, recordPermission)
                         }
+                        // 答題後即時在題卡內顯示批改（唔會被鍵盤遮住）
+                        if (state.answered) CorrectionPanel(q, state)
                     }
                 }
 
@@ -455,12 +461,23 @@ private fun RealImeBody(
     state: com.example.pinyintyping.ui.FlowState,
     vm: MainViewModel
 ) {
-    // 真實輸入題 grotesque 大字提示（題目本身已由 q.prompt 顯示）
+    val focusManager = LocalFocusManager.current
+    // 提交後強制收鍵盤，令批改面板可見
+    LaunchedEffect(state.answered) {
+        if (state.answered) focusManager.clearFocus()
+    }
+
     OutlinedTextField(
         value = state.realImeInput,
         onValueChange = vm::onRealImeChange,
         label = { Text("切換訊飛拼音後輸入") },
         enabled = !state.answered,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            focusManager.clearFocus()
+            vm.submitRealIme()
+        }),
         modifier = Modifier.fillMaxWidth(),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = Surface2,
@@ -473,12 +490,56 @@ private fun RealImeBody(
     )
     Spacer(Modifier.height(12.dp))
     Button(
-        onClick = { vm.submitRealIme() },
+        onClick = {
+            focusManager.clearFocus()
+            vm.submitRealIme()
+        },
         enabled = !state.answered && state.realImeInput.isNotBlank(),
         modifier = Modifier.fillMaxWidth().height(56.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = AccentInk),
         shape = RoundedCornerShape(2.dp)
     ) { Text("提交選字結果") }
+}
+
+/** 答題後嘅詳細批改：錯咗要講清楚你打咗乜、正確答案、下次點打。 */
+@Composable
+private fun CorrectionPanel(
+    q: com.example.pinyintyping.data.model.Exercise,
+    state: com.example.pinyintyping.ui.FlowState
+) {
+    val userInput = when (q.type) {
+        ExerciseType.REAL_IME -> state.realImeInput
+        ExerciseType.PINYIN_INPUT -> state.typed
+        else -> ""
+    }
+    val py = q.pinyinHint.ifBlank { if (q.type == ExerciseType.PINYIN_INPUT) q.answer else "" }
+    val tone = if (state.isCorrect) Accent else Danger
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .border(2.dp, tone)
+            .background(tone.copy(alpha = 0.08f))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (state.isCorrect) {
+            Text("✓ 答啱：${q.answer}", color = Accent, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        } else {
+            Text("✗ 答錯咗", color = Danger, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (userInput.isNotBlank()) {
+                Text("你打咗：$userInput", color = TextPrimary, fontSize = 14.sp)
+            }
+            Text("正確答案：${q.answer}", color = Accent, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            if (py.isNotBlank()) {
+                Text("下次打：$py → ${q.answer}", color = TextPrimary, fontSize = 15.sp)
+                if (q.type == ExerciseType.REAL_IME) {
+                    Text("用拼音輸入法打 $py，然後揀「${q.answer}」", color = Muted, fontSize = 13.sp)
+                }
+            }
+        }
+    }
 }
 
 @Composable
